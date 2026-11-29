@@ -99,12 +99,16 @@ export class World {
     this.wind = 0;
     this.windTarget = 0;
     this.storm = false;
+    /** The Perfect Storm finale blows 1.5x harder than a normal storm. */
+    this.superStorm = false;
     this.stormTime = 0;
     this.time = 0;
     this.rng = mulberry32(opts.seed ?? 7);
     /** Called with a stick when it snaps. */
     this.onBreak = null;
     this.onExplode = null;
+    /** Called with (x, y) when something splashes into the water. */
+    this.onSplash = null;
   }
 
   addPoint(x, y, opts) {
@@ -185,7 +189,8 @@ export class World {
     if (this.storm) {
       this.stormTime += dt;
       this.windTarget =
-        520 * Math.sin(this.stormTime * 0.9) + 220 * Math.sin(this.stormTime * 2.7 + 1.3);
+        (520 * Math.sin(this.stormTime * 0.9) + 220 * Math.sin(this.stormTime * 2.7 + 1.3)) *
+        (this.superStorm ? 1.5 : 1);
     } else {
       this.windTarget = 40 * Math.sin(this.time * 0.25);
     }
@@ -209,6 +214,16 @@ export class World {
       p.py = p.y;
       p.x = nx;
       p.y = ny;
+    }
+
+    // --- splashes: a fast point crossing the surface throws up spray ---
+    for (const p of this.points) {
+      if (p.dead || p.pinned) continue;
+      if (p.x < this.waterX0 || p.x > this.waterX1) continue;
+      if (p.py <= this.waterY && p.y > this.waterY && p.y - p.py > 4) {
+        this.burst(p.x, this.waterY, 14, ['#ffffff', '#bfe3ff', '#7fc4e8'], 220);
+        if (this.onSplash) this.onSplash(p.x, this.waterY);
+      }
     }
 
     // --- solve sticks + ropes ---
@@ -257,10 +272,27 @@ export class World {
     }
 
     // --- round colliders (test balls, wheel rims) rest on sticks ---
+    // A ball never collides with a stick it is an endpoint of, and never
+    // with a stick jointed to its own assembly: a wheel rim point is
+    // bolted to the hub, so the chassis beam through the hub must not
+    // shove the rim every step — that braked carts to a crawl. A ball
+    // with no sticks of its own (the test ball) still collides with
+    // everything, so decks and bridges keep working.
+    const linked = new Map();
+    for (const s of this.sticks) {
+      if (s.dead) continue;
+      if (!linked.has(s.a)) linked.set(s.a, new Set());
+      if (!linked.has(s.b)) linked.set(s.b, new Set());
+      linked.get(s.a).add(s.b);
+      linked.get(s.b).add(s.a);
+    }
     for (const b of this.balls) {
       if (b.dead) continue;
+      const mates = linked.get(b);
       for (const s of this.sticks) {
         if (s.dead) continue;
+        if (s.a === b || s.b === b) continue;
+        if (mates && (mates.has(s.a) || mates.has(s.b))) continue;
         const ax = s.a.x, ay = s.a.y, bx = s.b.x, by = s.b.y;
         const abx = bx - ax, aby = by - ay;
         const len2 = abx * abx + aby * aby || 0.0001;
@@ -273,9 +305,12 @@ export class World {
           const push = (b.radius - d) / d;
           b.x += dx * push;
           b.y += dy * push;
-        } else if (d <= 0.001) {
-          b.y -= b.radius;
         }
+        // d == 0 means the ball sits exactly on the stick (e.g. a wheel
+        // rim point on its own chassis beam): there is no defined push
+        // direction, so leave it — it slides off the line next step and
+        // the normal push resumes. Shoving it up by radius here pumped
+        // energy into the wheel and launched carts.
       }
     }
 

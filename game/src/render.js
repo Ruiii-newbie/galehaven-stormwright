@@ -229,11 +229,12 @@ export function drawWorld(ctx, game) {
   drawCliffs(ctx, w, h);
   drawLighthouse(ctx, time);
 
-  // Storm rain.
+  // Storm rain — the Perfect Storm rains harder.
   if (world.storm) {
-    ctx.strokeStyle = 'rgba(200,220,255,0.4)';
+    const drops = world.superStorm ? 110 : 60;
+    ctx.strokeStyle = world.superStorm ? 'rgba(200,220,255,0.55)' : 'rgba(200,220,255,0.4)';
     ctx.lineWidth = 1;
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < drops; i++) {
       const rx = (i * 211 + time * 900) % (w + 40);
       const ry = (i * 137 + time * 1400) % h;
       ctx.beginPath();
@@ -370,7 +371,8 @@ export function drawWorld(ctx, game) {
     ctx.fill();
   }
 
-  // Storm line for the tower challenge.
+  // Storm line for the tower challenge. The label sits on a dark pill so
+  // it stays readable even when a tower stands in front of it.
   if (game.activeChallenge === 'tower' || world.storm) {
     ctx.strokeStyle = 'rgba(255,210,62,0.55)';
     ctx.lineWidth = 2;
@@ -380,9 +382,13 @@ export function drawWorld(ctx, game) {
     ctx.lineTo(300, 560 - 240);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255,210,62,0.9)';
+    const label = 'STORM LINE — build above this';
     ctx.font = 'bold 13px system-ui, sans-serif';
-    ctx.fillText('STORM LINE — build above this', 64, 560 - 248);
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(20,14,36,0.78)';
+    ctx.fillRect(60, 560 - 268, tw + 12, 20);
+    ctx.fillStyle = 'rgba(255,210,62,0.95)';
+    ctx.fillText(label, 66, 560 - 254);
   }
 
   // Beacon target line for the lift challenge.

@@ -7,7 +7,7 @@ export const TOOLS = [
   { id: 'plank', label: 'Plank', hint: 'Drag to lay a strong plank', key: '2' },
   { id: 'rope', label: 'Rope', hint: 'Drag to tie a rope', key: '3' },
   { id: 'balloon', label: 'Balloon', hint: 'Click a joint to tie a balloon', key: '4' },
-  { id: 'wheel', label: 'Wheel', hint: 'Click to place a motor wheel', key: '5' },
+  { id: 'wheel', label: 'Wheel', hint: 'Click near a joint to bolt a motor wheel on', key: '5' },
   { id: 'weight', label: 'Weight', hint: 'Click to drop an iron weight', key: '6' },
   { id: 'bomb', label: 'Bomb', hint: 'Click to plant a bomb (2.5 s fuse)', key: '7' },
   { id: 'gust', label: 'Gust', hint: 'Drag to shove the air', key: '8' },

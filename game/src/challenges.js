@@ -31,12 +31,25 @@ export const CHALLENGES = [
     desc: 'The old pier blocks the harbour. Plant bombs on it and break at least 80% of its timbers.',
     reward: 250,
   },
+  {
+    id: 'finale',
+    name: 'The Perfect Storm',
+    short: 'Hold bridge + tower through the super-storm',
+    desc: 'The storm of the century is coming — wind half again as strong, ten seconds long. Keep the bridge standing and the tower top above the storm line until it passes. Only for stormwrights who finished all four trials.',
+    reward: 500,
+  },
 ];
 
 export const TOWER_HEIGHT = 240; // px above the cliff top
 export const TOWER_HOLD_SECONDS = 3;
 export const LIFT_TARGET_Y = 380; // crate centre must rise above this
 export const DEMOLISH_FRACTION = 0.8;
+export const FINALE_STORM_SECONDS = 10;
+
+/** The finale unlocks only once the other four trials are all done. */
+export function finaleUnlocked(state) {
+  return ['bridge', 'tower', 'lift', 'demolish'].every((id) => state[id]?.done);
+}
 
 /**
  * Is there a chain of live sticks joining the left cliff to the isle?
@@ -97,6 +110,7 @@ export function newChallengeState() {
     tower: { done: false, progress: 0, note: 'Build a tower 240 px tall.' },
     lift: { done: false, progress: 0, note: 'Tie balloons to the crate.' },
     demolish: { done: false, progress: 0, note: 'Plant bombs on the pier.' },
+    finale: { done: false, progress: 0, note: 'Finish all four trials first.' },
   };
 }
 
@@ -201,6 +215,44 @@ export function updateChallenges(world, state, ctx) {
       state.demolish.note = `${Math.round(broken * 100)}% of the pier broken.`;
     } else {
       state.demolish.note = 'Plant bombs on the pier.';
+    }
+  }
+
+  // --- Finale: the Perfect Storm. At the end of a super-storm called
+  // while the finale is armed, the bridge must still span the bay AND the
+  // tower top must still clear the storm line. One failed storm just
+  // means rebuild and call it again.
+  if (!state.finale.done) {
+    if (!finaleUnlocked(state)) {
+      state.finale.progress = 0;
+      state.finale.note = 'Finish all four trials first.';
+    } else if (!ctx.finaleActive) {
+      state.finale.progress = 0.5;
+      state.finale.note = 'All four trials done! Select this, then call the storm.';
+    } else if (ctx.storm) {
+      const total = ctx.stormTotal || FINALE_STORM_SECONDS;
+      const left = ctx.stormLeft ?? total;
+      state.finale.progress = Math.min(0.95, 0.5 + 0.45 * (1 - Math.max(0, left) / total));
+      state.finale.note = 'THE PERFECT STORM rages — hold everything!';
+    } else if (ctx.stormEnded) {
+      const exclude = new Set([
+        ...(ctx.excludeIds ?? []),
+        ctx.pier?.id,
+        ctx.crate?.id,
+      ].filter((id) => id !== undefined));
+      const top = highestPlayerPoint(world, exclude);
+      if (bridgeConnected(world) && top <= 560 - TOWER_HEIGHT) {
+        state.finale.done = true;
+        state.finale.progress = 1;
+        state.finale.note = 'The harbour stands! You are the Stormwright.';
+        finished.push('finale');
+      } else {
+        state.finale.progress = 0.5;
+        state.finale.note = 'The storm broke it — rebuild and call it again.';
+      }
+    } else {
+      state.finale.progress = 0.5;
+      state.finale.note = 'Armed! Call the storm — the Perfect Storm answers.';
     }
   }
 

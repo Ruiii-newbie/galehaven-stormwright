@@ -45,24 +45,24 @@
   #game { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; touch-action: none; }
   #panel {
     width: 288px; background: var(--panel); border-left: 2px solid #3a2a5e;
-    padding: 14px; overflow-y: auto; flex-shrink: 0;
+    padding: 12px; overflow-y: auto; flex-shrink: 0;
   }
   .panel-head h2 { margin: 0 0 2px; font-size: 17px; }
   .panel-head p { margin: 0 0 12px; font-size: 12px; color: #c9b8e8; }
   .challenge {
     background: var(--panel2); border: 2px solid #4a3670; border-radius: 10px;
-    padding: 10px; margin-bottom: 10px; cursor: pointer;
+    padding: 8px 10px; margin-bottom: 8px; cursor: pointer;
   }
   .challenge:hover { border-color: var(--accent); }
   .challenge.done { border-color: #58c96b; background: #1e3a26; }
   .challenge-top { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; }
   .challenge-reward { color: var(--accent); }
-  .challenge-short { font-size: 12px; color: #c9b8e8; margin: 3px 0 8px; }
+  .challenge-short { font-size: 12px; color: #c9b8e8; margin: 2px 0 6px; }
   .challenge-bar { height: 7px; background: #14101f; border-radius: 999px; overflow: hidden; }
   .challenge-fill { height: 100%; width: 0%; background: var(--accent2); border-radius: 999px; }
   .challenge.done .challenge-fill { background: #58c96b; }
-  .challenge-note { font-size: 12px; margin-top: 6px; color: #e8ddff; }
-  .panel-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+  .challenge-note { font-size: 12px; margin-top: 4px; color: #e8ddff; }
+  .panel-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
   .action {
     background: var(--accent2); color: #241640; border: none; border-radius: 8px;
     padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer;
@@ -114,12 +114,14 @@
         <h1>Galehaven <span>Stormwright</span></h1>
         <p>A physics sandbox on a dusk cliff harbour. Build with beams, ropes,
         balloons and bombs — then prove it: bridge the bay, raise a storm tower,
-        lift the crate to the beacon, or bring the old pier down.</p>
+        lift the crate to the beacon, bring the old pier down — and face the
+        Perfect Storm.</p>
         <ul>
           <li><b>Drag</b> to lay beams, planks and ropes. Joints snap together.</li>
-          <li><b>Click</b> to place balloons, wheels, weights and bombs.</li>
+          <li><b>Click</b> to place balloons, weights and bombs. <b>Click near a joint</b> to bolt a motor wheel on and drive a cart.</li>
           <li><b>Drag a joint</b> to move it. <b>Erase</b> removes a part.</li>
           <li>Red sticks are about to snap — brace them or watch them go.</li>
+          <li>Finish all four trials to unlock the <b>Perfect Storm</b> finale.</li>
         </ul>
         <button id="btn-start">Start building</button>
       </div>

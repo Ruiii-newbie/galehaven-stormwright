@@ -14,7 +14,8 @@ weights, bombs and gusts of wind — then prove each build works.
 - **Storm Tower** — raise a tower 240 px tall and hold its top above the storm line for 3 s.
 - **Sky Lift** — tie balloons to the cargo crate and float it up to the beacon.
 - **Demolish the Old Pier** — plant bombs and bring the rotten pier down.
-- **Free play** — build whatever you like: carts, cranes, catapults, collapsing towers.
+- **The Perfect Storm** — finish all four trials to unlock the finale: a 10 s super-storm, wind half again as strong. Keep the bridge standing and the tower top above the storm line until it passes (+500).
+- **Free play** — build whatever you like: carts (bolt a motor wheel onto a joint), cranes, catapults, collapsing towers. Things that hit the bay throw up a splash.
 
 ## Play
 

@@ -16,9 +16,12 @@ import {
   buildPier,
   removePart,
   snapPoint,
+  wheelMotorStep,
 } from './parts.js';
 import {
   CHALLENGES,
+  FINALE_STORM_SECONDS,
+  finaleUnlocked,
   newChallengeState,
   updateChallenges,
   bridgeConnected,
@@ -76,6 +79,8 @@ const game = {
   crate: null,
   towerHold: 0,
   stormLeft: 0,
+  stormTotal: 12,
+  finaleActive: false,
   banner: null,
   bannerUntil: 0,
   paused: false,
@@ -106,6 +111,7 @@ world.onBreak = (stick, byBlast) => {
   if (game.testBall && stick.partId === game.testBall.id) return;
 };
 world.onExplode = () => sfx.boom();
+world.onSplash = () => sfx.splash();
 
 // --- toolbar + panel ---
 const toolbarEl = document.getElementById('toolbar');
@@ -128,7 +134,15 @@ for (const c of CHALLENGES) {
   const el = panelEl.querySelector(`#challenge-${c.id}`);
   if (el) {
     el.addEventListener('click', () => {
+      if (c.id === 'finale' && !finaleUnlocked(game.challengeState)) {
+        flashHint('Finish all four trials to face the Perfect Storm.');
+        return;
+      }
       game.activeChallenge = game.activeChallenge === c.id ? null : c.id;
+      game.finaleActive = game.activeChallenge === 'finale';
+      if (game.finaleActive) {
+        flashHint('The Perfect Storm is armed — call the storm when ready.');
+      }
     });
   }
 }
@@ -165,11 +179,20 @@ function testBridge() {
 
 function callStorm() {
   if (world.storm) return;
+  // Arming the finale turns the storm into the Perfect Storm: wind half
+  // again as strong, ten seconds long.
+  const finale = game.finaleActive;
   world.storm = true;
-  game.stormLeft = 12;
+  world.superStorm = finale;
+  game.stormTotal = finale ? FINALE_STORM_SECONDS : 12;
+  game.stormLeft = game.stormTotal;
   game.towerHold = 0;
   sfx.gust();
-  flashHint('Storm incoming! Hold the tower up.');
+  flashHint(
+    finale
+      ? 'THE PERFECT STORM! Hold the bridge and the tower!'
+      : 'Storm incoming! Hold the tower up.',
+  );
 }
 
 function clearBuild() {
@@ -181,6 +204,8 @@ function clearBuild() {
   game.parts = game.parts.filter((p) => keep.has(p.id));
   game.testBall = null;
   game.challengeState = newChallengeState();
+  game.finaleActive = false;
+  game.activeChallenge = null;
   game.score = 0;
   flashHint('Build cleared. Start again.');
 }
@@ -354,17 +379,7 @@ function preStep(dt) {
   for (const part of game.parts) {
     if (part.dead) continue;
     if (part.type === 'wheel' && part.motor) {
-      const c = part.center;
-      for (const rp of part.rim) {
-        const dx = rp.x - c.x;
-        const dy = rp.y - c.y;
-        const len = Math.hypot(dx, dy) || 1;
-        // Clockwise tangent: pushes the wheel to the right.
-        const tx = dy / len;
-        const ty = -dx / len;
-        rp.px -= tx * 500 * dt * dt;
-        rp.py -= ty * 500 * dt * dt;
-      }
+      wheelMotorStep(part, dt);
     }
   }
   if (game.testBall && !game.testBall.point.dead) {
@@ -378,11 +393,14 @@ function step(dt) {
   preStep(dt);
   world.step(dt);
   game.time = world.time;
+  let stormEnded = false;
   if (world.storm) {
     game.stormLeft -= dt;
     if (game.stormLeft <= 0) {
       world.storm = false;
+      world.superStorm = false;
       game.stormLeft = 0;
+      stormEnded = true;
     }
   }
   const exclude = new Set([game.pier.id, game.crate.id]);
@@ -398,12 +416,17 @@ function step(dt) {
     testBall: game.testBall,
     towerHold: game.towerHold,
     excludeIds: exclude,
+    finaleActive: game.finaleActive,
+    stormEnded,
+    stormLeft: game.stormLeft,
+    stormTotal: game.stormTotal,
   };
   const finished = updateChallenges(world, game.challengeState, challengeCtx);
   game.towerHold = challengeCtx.towerHold;
   for (const id of finished) {
     const c = CHALLENGES.find((ch) => ch.id === id);
     game.score += c.reward;
+    if (id === 'finale') game.finaleActive = false;
     showBanner(`${c.name} — done!`, `+${c.reward} points`);
     sfx.win();
   }
@@ -497,7 +520,10 @@ function stageShot(name) {
     runSteps(150);
   } else if (name === 'demolish') {
     buildDemolishStaged();
-    runSteps(165);
+    // 153 steps: the bombs blew at 150, so the fireball is still bright
+    // and the pier is already down — a livelier frame than the settled
+    // debris at 165.
+    runSteps(153);
   }
   game.paused = true;
   updatePanel(panelEl, game.challengeState);

@@ -126,12 +126,22 @@ export function makeBalloon(world, anchor) {
 /** A motorised wheel: rolls right on whatever it rests on. */
 export function makeWheel(world, x, y) {
   const partId = NEXT_PART_ID;
-  const center = world.addPoint(x, y, {
-    mass: 2,
-    buoyancy: 0.3,
-    radius: 7,
-    partId,
-  });
+  // Bolt the hub onto a nearby joint so a wheel can drive a chassis: a
+  // wheel clicked next to a beam becomes a cart wheel, not a loose roller.
+  // Clicked in open space it still gets its own hub point.
+  const near = snapPoint(world, x, y, SNAP_RADIUS);
+  let center;
+  if (near && !near.pinned) {
+    near.refs++;
+    center = near;
+  } else {
+    center = world.addPoint(x, y, {
+      mass: 2,
+      buoyancy: 0.3,
+      radius: 7,
+      partId,
+    });
+  }
   const rim = [];
   const sticks = [];
   const R = 19;
@@ -161,6 +171,29 @@ export function makeWheel(world, x, y) {
   part.rim = rim;
   part.motor = true;
   return part;
+}
+
+/** Motor shove for one wheel: spins the rim clockwise on screen (y down)
+ * so the wheel rolls right. Shared by main.js and the headless tests so
+ * the two can never drift apart.
+ *
+ * The rim spin alone cannot push a cart: this engine has no rolling
+ * friction, so the motor also shoves the hub right, like the test ball's
+ * motor — capped so a cart never tunnels through thin sticks. */
+export function wheelMotorStep(part, dt) {
+  const c = part.center;
+  for (const rp of part.rim) {
+    const dx = rp.x - c.x;
+    const dy = rp.y - c.y;
+    const len = Math.hypot(dx, dy) || 1;
+    // Clockwise tangent: top of the rim moves right, bottom moves left.
+    const tx = -dy / len;
+    const ty = dx / len;
+    rp.px -= tx * 500 * dt * dt;
+    rp.py -= ty * 500 * dt * dt;
+  }
+  const hvx = c.x - c.px;
+  if (hvx < 5) c.px -= 350 * dt * dt;
 }
 
 /** A heavy iron weight: a load to test bridges, or an anchor. */
